@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAYPEE — Meal Quick Log</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#e0e0e0;padding:20px;font-size:14px}
+  h1{font-size:20px;font-weight:500;margin-bottom:4px;color:#fff}
+  .subtitle{font-size:13px;color:#888;margin-bottom:20px}
+  .macro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:8px;margin-bottom:20px}
+  .macro-card{background:#1a1a1a;border-radius:8px;padding:10px;text-align:center}
+  .macro-val{font-size:20px;font-weight:500}
+  .macro-label{font-size:11px;color:#888;margin-top:2px}
+  .macro-unit{font-size:10px;color:#666}
+  .c-cal{color:#D85A30}.c-pro{color:#1D9E75}.c-carb{color:#378ADD}.c-fat{color:#BA7517}.c-sug{color:#D4537E}.c-cho{color:#7F77DD}.c-sod{color:#888780}
+  .meal-card{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:12px;padding:16px;margin-bottom:12px}
+  .meal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .meal-label{font-weight:500;font-size:14px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;margin-left:8px}
+  .badge-b{background:#1a2a3a;color:#5ba3e0}.badge-l{background:#1a2a1a;color:#4ca870}.badge-d{background:#2a2010;color:#c0902a}.badge-s{background:#2a1a20;color:#c06080}
+  .food-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  select,input[type=number]{background:#111;border:0.5px solid #333;border-radius:6px;color:#e0e0e0;padding:6px 8px;font-size:13px}
+  select{flex:2;min-width:0}
+  input[type=number]{width:70px;text-align:center}
+  .remove-btn{background:none;border:none;color:#666;cursor:pointer;font-size:18px;padding:0 4px;line-height:1}
+  .remove-btn:hover{color:#E24B4A}
+  .add-btn{background:none;border:0.5px dashed #333;border-radius:6px;padding:6px 12px;font-size:12px;color:#666;cursor:pointer;width:100%;margin-top:4px}
+  .add-btn:hover{border-color:#1D9E75;color:#1D9E75}
+  .save-btn{width:100%;padding:12px;background:#1D9E75;color:white;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;margin-bottom:20px}
+  .save-btn:hover{background:#178a63}
+  .history-title{font-size:13px;color:#888;margin-bottom:8px;font-weight:500}
+  .history-row{padding:8px 0;border-bottom:0.5px solid #222;font-size:12px}
+  .history-row:last-child{border-bottom:none}
+  .chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+  .chip{font-size:11px;padding:2px 6px;border-radius:20px;background:#1a1a1a;color:#888}
+
+  /* ===== NOTION EMBED GUIDE ===== */
+  .notion-guide{background:#1a1a1a;border:0.5px solid #2a2a2a;border-radius:12px;padding:16px;margin-top:24px}
+  .notion-guide h2{font-size:15px;font-weight:500;color:#fff;margin-bottom:12px}
+  .notion-guide p{font-size:13px;color:#aaa;line-height:1.6;margin-bottom:8px}
+  .notion-guide code{background:#111;padding:2px 6px;border-radius:4px;font-size:12px;color:#1D9E75}
+  .notion-guide ol{padding-left:20px;color:#aaa;font-size:13px;line-height:2}
+</style>
+</head>
+<body>
+
+<h1>🥗 PLAYPEE — Meal Quick Log</h1>
+<p class="subtitle" id="today-date"></p>
+
+<div class="macro-grid">
+  <div class="macro-card"><div class="macro-val c-cal" id="sum-cal">0</div><div class="macro-label">calories</div><div class="macro-unit">kcal</div></div>
+  <div class="macro-card"><div class="macro-val c-pro" id="sum-pro">0</div><div class="macro-label">protein</div><div class="macro-unit">g</div></div>
+  <div class="macro-card"><div class="macro-val c-carb" id="sum-carb">0</div><div class="macro-label">carb</div><div class="macro-unit">g</div></div>
+  <div class="macro-card"><div class="macro-val c-fat" id="sum-fat">0</div><div class="macro-label">fats</div><div class="macro-unit">g</div></div>
+  <div class="macro-card"><div class="macro-val c-sug" id="sum-sug">0</div><div class="macro-label">sugar</div><div class="macro-unit">g</div></div>
+  <div class="macro-card"><div class="macro-val c-cho" id="sum-cho">0.00</div><div class="macro-label">cholesterol</div><div class="macro-unit">mg</div></div>
+  <div class="macro-card"><div class="macro-val c-sod" id="sum-sod">0.00</div><div class="macro-label">sodium</div><div class="macro-unit">g</div></div>
+</div>
+
+<div id="meal-section"></div>
+
+<button class="save-btn" onclick="saveSummary()">💾 บันทึกวันนี้</button>
+
+<div class="history-title">บันทึกล่าสุด (session นี้)</div>
+<div id="history-list"><div style="font-size:13px;color:#666;padding:8px 0">ยังไม่มีบันทึก</div></div>
+
+<!-- NOTION GUIDE -->
+<div class="notion-guide">
+  <h2>📋 วิธี Embed ใน Notion</h2>
+  <p>ไฟล์นี้เป็น HTML ที่รันในเบราว์เซอร์ได้โดยตรง สำหรับ Notion มี 2 วิธี:</p>
+  <ol>
+    <li>Host ไฟล์นี้บน <code>GitHub Pages</code> หรือ <code>Netlify Drop</code> (ฟรี)</li>
+    <li>ใน Notion พิมพ์ <code>/embed</code> แล้วใส่ URL ของไฟล์ที่ host ไว้</li>
+    <li>หรือเปิดไฟล์นี้ในเบราว์เซอร์โดยตรงก็ใช้งานได้เลยครับ</li>
+  </ol>
+  <p style="margin-top:8px">⚠️ หมายเหตุ: ข้อมูลบันทึกไว้ใน session เท่านั้น ถ้าต้องการเก็บถาวรให้ copy ค่าไปใส่ใน Notion Database ต่อครับ</p>
+</div>
+
+<script>
+const FOODS=[
+  {name:"ข้าวสวย 100g",cal:130,pro:2.7,carb:28,fat:0.3,sug:0,cho:0,sod:0},
+  {name:"ข้าวเหนียว 100g",cal:180,pro:3.5,carb:39,fat:0.5,sug:0,cho:0,sod:0},
+  {name:"ไข่ต้ม 1 ฟอง",cal:70,pro:6.3,carb:0.4,fat:4.8,sug:0.2,cho:0.186,sod:0.062},
+  {name:"ไก่อกนึ่ง 100g",cal:165,pro:31,carb:0,fat:3.6,sug:0,cho:0.085,sod:0.074},
+  {name:"หมูสับ 100g",cal:297,pro:17,carb:0,fat:25,sug:0,cho:0.072,sod:0.062},
+  {name:"Whey Protein 1 scoop",cal:120,pro:25,carb:3,fat:1.5,sug:1,cho:0.05,sod:0.13},
+  {name:"Oat 50g",cal:190,pro:6.5,carb:32,fat:3.5,sug:0.5,cho:0,sod:0.002},
+  {name:"นมอัลมอนด์ 180ml",cal:40,pro:1,carb:5,fat:2,sug:3,cho:0,sod:0.115},
+  {name:"Greek Yogurt 120g",cal:100,pro:17,carb:6,fat:0.7,sug:4,cho:0.01,sod:0.065},
+  {name:"กล้วยหอม 1 ลูก",cal:89,pro:1.1,carb:23,fat:0.3,sug:12,cho:0,sod:0.001},
+  {name:"กระเพราหมูสับ 1 จาน",cal:490,pro:34,carb:51,fat:22,sug:2,cho:0.185,sod:1.3},
+  {name:"ก๋วยเตี๋ยวหมู 1 ชาม",cal:400,pro:20,carb:55,fat:10,sug:2,cho:0.05,sod:1.2},
+  {name:"MILO 3in1 1 ซอง",cal:122,pro:3,carb:24,fat:2,sug:18,cho:0.003,sod:0.09},
+  {name:"Soymilk 230ml",cal:90,pro:8,carb:7,fat:3,sug:4,cho:0,sod:0.12},
+  {name:"Dark Chocolate 70% 9 ชิ้น",cal:342,pro:1.8,carb:10,fat:0,sug:8,cho:0,sod:0.02},
+  {name:"Oatside 180ml",cal:70,pro:1,carb:11,fat:2,sug:5,cho:0,sod:0.1},
+  {name:"Creatine 1 ช้อน",cal:0,pro:0,carb:0,fat:0,sug:0,cho:0,sod:0},
+];
+const MEALS=[
+  {id:"B",label:"Breakfast",badge:"badge-b"},
+  {id:"L",label:"Lunch",badge:"badge-l"},
+  {id:"D",label:"Dinner",badge:"badge-d"},
+  {id:"S",label:"Snack / Extra",badge:"badge-s"},
+];
+let entries={B:[],L:[],D:[],S:[]};
+let history=[];
+
+function today(){return new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});}
+function foodOptions(sel){return '<option value="">— เลือกอาหาร —</option>'+FOODS.map(f=>`<option value="${f.name}"${sel===f.name?' selected':''}>${f.name}</option>`).join('');}
+function getMealCal(mId){return Math.round(entries[mId].reduce((s,e)=>{const f=FOODS.find(x=>x.name===e.name);return s+(f?f.cal*e.qty:0);},0));}
+
+function renderMeals(){
+  document.getElementById('meal-section').innerHTML=MEALS.map(m=>{
+    const rows=entries[m.id].map((e,i)=>`
+      <div class="food-row">
+        <select onchange="updateFood('${m.id}',${i},'name',this.value)">${foodOptions(e.name)}</select>
+        <input type="number" min="0.5" step="0.5" value="${e.qty}" onchange="updateFood('${m.id}',${i},'qty',parseFloat(this.value)||1)">
+        <button class="remove-btn" onclick="removeFood('${m.id}',${i})">×</button>
+      </div>`).join('');
+    return `<div class="meal-card">
+      <div class="meal-header">
+        <div class="meal-label">${m.label}<span class="badge ${m.badge}">${m.label}</span></div>
+        <span style="font-size:12px;color:#888" id="mcal-${m.id}">${getMealCal(m.id)} kcal</span>
+      </div>
+      ${rows}
+      <button class="add-btn" onclick="addFood('${m.id}')">+ เพิ่มรายการ</button>
+    </div>`;
+  }).join('');
+  updateSummary();
+}
+
+function addFood(mId){entries[mId].push({name:'',qty:1});renderMeals();}
+function removeFood(mId,i){entries[mId].splice(i,1);renderMeals();}
+function updateFood(mId,i,field,val){entries[mId][i][field]=val;updateSummary();const el=document.getElementById('mcal-'+mId);if(el)el.textContent=getMealCal(mId)+' kcal';}
+
+function getTotals(){
+  let t={cal:0,pro:0,carb:0,fat:0,sug:0,cho:0,sod:0};
+  Object.values(entries).forEach(me=>me.forEach(e=>{
+    const f=FOODS.find(x=>x.name===e.name);
+    if(f){t.cal+=f.cal*e.qty;t.pro+=f.pro*e.qty;t.carb+=f.carb*e.qty;t.fat+=f.fat*e.qty;t.sug+=f.sug*e.qty;t.cho+=f.cho*e.qty;t.sod+=f.sod*e.qty;}
+  }));
+  return t;
+}
+
+function updateSummary(){
+  const t=getTotals();
+  document.getElementById('sum-cal').textContent=Math.round(t.cal);
+  document.getElementById('sum-pro').textContent=Math.round(t.pro);
+  document.getElementById('sum-carb').textContent=Math.round(t.carb);
+  document.getElementById('sum-fat').textContent=Math.round(t.fat);
+  document.getElementById('sum-sug').textContent=Math.round(t.sug);
+  document.getElementById('sum-cho').textContent=t.cho.toFixed(2);
+  document.getElementById('sum-sod').textContent=t.sod.toFixed(2);
+}
+
+function saveSummary(){
+  const t=getTotals();
+  if(Math.round(t.cal)===0){alert('ยังไม่มีข้อมูลอาหารครับ');return;}
+  history.unshift({date:today(),...t});
+  renderHistory();
+  alert('✅ บันทึกแล้ว! Copy ค่าด้านล่างไปใส่ใน Notion ได้เลยครับ\n\nCal: '+Math.round(t.cal)+' kcal\nProtein: '+Math.round(t.pro)+'g\nCarb: '+Math.round(t.carb)+'g\nFats: '+Math.round(t.fat)+'g\nSugar: '+Math.round(t.sug)+'g\nCholesterol: '+t.cho.toFixed(3)+'\nSodium: '+t.sod.toFixed(4));
+}
+
+function renderHistory(){
+  const list=document.getElementById('history-list');
+  if(!history.length){list.innerHTML='<div style="font-size:13px;color:#666;padding:8px 0">ยังไม่มีบันทึก</div>';return;}
+  list.innerHTML=history.slice(0,5).map(h=>`
+    <div class="history-row">
+      <span style="color:#888">${h.date}</span>
+      <div class="chips">
+        <span class="chip c-cal">${Math.round(h.cal)} kcal</span>
+        <span class="chip c-pro">P ${Math.round(h.pro)}g</span>
+        <span class="chip c-carb">C ${Math.round(h.carb)}g</span>
+        <span class="chip c-fat">F ${Math.round(h.fat)}g</span>
+        <span class="chip c-sug">S ${Math.round(h.sug)}g</span>
+        <span class="chip c-cho">Cho ${h.cho.toFixed(2)}</span>
+        <span class="chip c-sod">Na ${h.sod.toFixed(2)}g</span>
+      </div>
+    </div>`).join('');
+}
+
+document.getElementById('today-date').textContent=today();
+renderMeals();
+</script>
+</body>
+</html>
